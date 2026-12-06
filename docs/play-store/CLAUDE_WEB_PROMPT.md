@@ -18,7 +18,7 @@ You are helping me publish my Android app **HomeCircle** on Google Play using my
 
 - **App name:** HomeCircle
 - **Package name:** `com.homecircle.homecircle`
-- **Version:** 1.0.0 (version code 1). This is the first ever upload.
+- **Version:** 1.0.1 (version code 2).
 - **What it does:** a household organiser for families who live together. One household is shared by all its members, who see the same data live.
   - Shared **inventory**: groceries, supplies and appliances, with stock levels, low-stock alerts, condition tracking and item photos.
   - **Tasks and requests**: chores, repair reports and requests, with assignees, priorities, due dates, comments and progress.
@@ -148,8 +148,8 @@ Create a household, invite your family and start running your home together.
 3. **Countries/regions:** add all countries.
 4. **Create new release:**
    - Accept **Play App Signing** if asked. The upload key is my existing release key.
-   - App bundle: ask me to upload `mobile/build/app/outputs/bundle/release/app-release.aab` (version 1.0.0, code 1).
-   - Release name: `1.0.0 (1)`
+   - App bundle: ask me to upload `mobile/build/app/outputs/bundle/release/app-release.aab` (version 1.0.1, code 2).
+   - Release name: `1.0.1 (2)`
    - Release notes (en-US):
      ```
      First test release of HomeCircle: shared inventory, tasks and repairs, family shopping list, household chat and notifications.
