@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/localization/generated/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
+import '../household/viewmodels/session_view_model.dart';
 
 const _statusSequence = [
   'Syncing household routine...',
@@ -72,6 +74,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final waking = context.select<SessionViewModel, bool>((s) => s.waking);
     return Scaffold(
       backgroundColor: const Color(0xFF2248D1),
       body: Semantics(
@@ -141,7 +144,7 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                     _Bottom(
                       ping: _ping,
-                      label: _statusSequence[_step],
+                      label: waking ? l.wakingUp : _statusSequence[_step],
                       opacity: _labelOpacity,
                     ),
                   ],

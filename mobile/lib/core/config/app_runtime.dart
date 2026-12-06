@@ -144,7 +144,9 @@ class AppRuntime {
         store: store,
         realtime: RealtimeScope(supabase),
         loadProfile: households.profile,
-        minSplash: const Duration(milliseconds: 2400),
+        minSplash: const Duration(milliseconds: 1200),
+        // A sleeping free-tier server can need up to a minute to wake.
+        retryDelays: const [Duration(seconds: 2), Duration(seconds: 4)],
       ),
       diagnostics: DiagnosticsViewModel(
         DiagnosticsRepository(api, householdApi),

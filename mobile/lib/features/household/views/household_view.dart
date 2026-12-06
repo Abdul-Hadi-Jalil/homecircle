@@ -105,6 +105,21 @@ class _SelectionContentState extends State<_SelectionContent> {
     final session = context.watch<SessionViewModel>();
     final vm = context.watch<HouseholdActions>();
     final preview = vm.preview;
+    if (!session.switching &&
+        !session.restoring &&
+        session.households.isEmpty &&
+        const {'network', 'server', 'unknown', 'invalid_response'}
+            .contains(session.errorCode)) {
+      return _ConnectionProblem(
+        l: l,
+        onRetry: () async {
+          await session.refresh();
+          if (context.mounted && session.activeHousehold != null) {
+            context.goNamed('home');
+          }
+        },
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -1211,6 +1226,70 @@ class _AvatarCard extends StatelessWidget {
           ],
         ),
       ],
+    ),
+  );
+}
+
+/// Shown instead of the Create/Join setup when memberships could not be loaded.
+class _ConnectionProblem extends StatelessWidget {
+  const _ConnectionProblem({required this.l, required this.onRetry});
+  final AppLocalizations l;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.background,
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.cloud_off_outlined,
+                  size: 34,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                l.connectionProblemTitle,
+                textAlign: TextAlign.center,
+                style: AppText.headlineMd.copyWith(color: AppColors.text),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l.connectionProblemBody,
+                textAlign: TextAlign.center,
+                style: AppText.bodyMd.copyWith(color: AppColors.muted),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  onPressed: onRetry,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primaryContainer,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(l.retry),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }

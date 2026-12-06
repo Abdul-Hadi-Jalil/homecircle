@@ -22,8 +22,11 @@ class ApiClient {
   final NetworkStatus networkStatus;
   final Duration timeout;
 
-  Future<Object?> get(String path, {bool authenticated = true}) =>
-      _request('GET', path, authenticated: authenticated);
+  Future<Object?> get(
+    String path, {
+    bool authenticated = true,
+    Duration? timeout,
+  }) => _request('GET', path, authenticated: authenticated, timeout: timeout);
   Future<Object?> post(String path, {Object? body}) =>
       _request('POST', path, body: body);
   Future<Object?> patch(String path, {Object? body}) =>
@@ -38,6 +41,7 @@ class ApiClient {
     String path, {
     Object? body,
     bool authenticated = true,
+    Duration? timeout,
   }) async {
     if (!path.startsWith('/') ||
         path.startsWith('//') ||
@@ -58,7 +62,7 @@ class ApiClient {
       final response = await (() async {
         final streamed = await client.send(request);
         return http.Response.fromStream(streamed);
-      })().timeout(timeout);
+      })().timeout(timeout ?? this.timeout);
       networkStatus.record(reachable: true);
       if ({400, 409, 413, 422, 429}.contains(response.statusCode)) {
         try {

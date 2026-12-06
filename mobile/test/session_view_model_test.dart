@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:homecircle/core/network/warm_up.dart';
 import 'package:homecircle/features/auth/models/auth_identity.dart';
 import 'package:homecircle/features/auth/viewmodels/auth_view_model.dart';
 
@@ -178,4 +180,100 @@ void main() {
     vm.dispose();
     await fixture.dispose();
   });
+
+  group('sign-in recovery while the server wakes up', () {
+    Future<TestRuntime> runtimeFailing(
+      int failures, {
+      int status = 0,
+      List<Duration>? delays,
+      required List<int> calls,
+    }) => createTestRuntime(
+      identity: identity,
+      retryDelays: delays ?? const [Duration.zero, Duration.zero],
+      respond: (request) async {
+        if (request.url.path == '/api/v1/households') {
+          calls.add(1);
+          if (calls.length <= failures) {
+            if (status == 0) throw http.ClientException('server asleep');
+            return http.Response('{}', status);
+          }
+        }
+        return householdResponse(request, [membership('a')]);
+      },
+    );
+
+    test('a transient failure is retried and lands on the household', () async {
+      final calls = <int>[];
+      final fixture = await runtimeFailing(2, calls: calls);
+      final session = fixture.runtime.session;
+      await session.start();
+      expect(calls.length, 3);
+      expect(session.errorCode, null);
+      expect(session.activeHousehold?.id, 'a');
+      expect(session.waking, false);
+      await fixture.dispose();
+    });
+
+    test('server errors (502/503) are retried too', () async {
+      final calls = <int>[];
+      final fixture = await runtimeFailing(1, status: 503, calls: calls);
+      final session = fixture.runtime.session;
+      await session.start();
+      expect(calls.length, 2);
+      expect(session.activeHousehold?.id, 'a');
+      await fixture.dispose();
+    });
+
+    test('gives up after the last retry and reports the error', () async {
+      final calls = <int>[];
+      final fixture = await runtimeFailing(99, calls: calls);
+      final session = fixture.runtime.session;
+      await session.start();
+      expect(calls.length, 3);
+      expect(session.errorCode, 'network');
+      expect(session.activeHousehold, null);
+      expect(session.waking, false);
+      await fixture.dispose();
+    });
+
+    test('authorization errors are never retried', () async {
+      final calls = <int>[];
+      final fixture = await runtimeFailing(99, status: 401, calls: calls);
+      final session = fixture.runtime.session;
+      await session.start();
+      expect(calls.length, 1);
+      expect(session.errorCode, 'unauthorized');
+      await fixture.dispose();
+    });
+
+    test('retrying is disabled when no delays are configured', () async {
+      final calls = <int>[];
+      final fixture = await runtimeFailing(1, delays: const [], calls: calls);
+      await fixture.runtime.session.start();
+      expect(calls.length, 1);
+      expect(fixture.runtime.session.errorCode, 'network');
+      await fixture.dispose();
+    });
+  });
+
+  group('server warm-up', () {
+    test('pings /ready without credentials', () async {
+      http.Request? seen;
+      final client = MockClient((request) async {
+        seen = request;
+        return http.Response('{}', 200);
+      });
+      await warmUpServer('https://api.example.test/', client: client);
+      expect(seen?.url.toString(), 'https://api.example.test/ready');
+      expect(seen?.headers.containsKey('Authorization'), false);
+    });
+
+    test('never throws when the server is unreachable', () async {
+      final client = MockClient((request) async {
+        throw http.ClientException('down');
+      });
+      await warmUpServer('https://api.example.test', client: client);
+    });
+  });
+
 }

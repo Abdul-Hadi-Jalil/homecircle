@@ -556,6 +556,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Household access could not be verified. Reconnect and try again.';
 
   @override
+  String get connectionProblemTitle => 'Can\'t reach HomeCircle';
+
+  @override
+  String get connectionProblemBody =>
+      'We couldn\'t load your households. Check your connection and try again. The server can take a minute to wake up.';
+
+  @override
+  String get wakingUp => 'Waking up your household...';
+
+  @override
   String get home => 'Home';
 
   @override

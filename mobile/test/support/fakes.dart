@@ -99,6 +99,7 @@ Future<TestRuntime> createTestRuntime({
   ChatCache? chatCache,
   ChatRealtimeService? chatRealtime,
   PushService? push,
+  List<Duration> retryDelays = const [],
 }) async {
   SharedPreferences.setMockInitialValues(preferences);
   final store = LocalStore(await SharedPreferences.getInstance());
@@ -130,6 +131,7 @@ Future<TestRuntime> createTestRuntime({
       repository: repository,
       store: store,
       realtime: RealtimeScope(null),
+      retryDelays: retryDelays,
     ),
     diagnostics: DiagnosticsViewModel(DiagnosticsRepository(api, service)),
   );

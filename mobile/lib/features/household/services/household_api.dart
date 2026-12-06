@@ -79,7 +79,10 @@ class HouseholdApi {
   }
 
   Future<List<dynamic>> memberships() async {
-    final result = await api.get('/api/v1/households');
+    final result = await api.get(
+      '/api/v1/households',
+      timeout: const Duration(seconds: 30),
+    );
     if (result is! List<dynamic>) throw const InvalidResponseException();
     return result;
   }
@@ -102,7 +105,10 @@ class HouseholdApi {
   }
 
   Future<Map<String, dynamic>> me() async {
-    final result = await api.get('/api/v1/me');
+    final result = await api.get(
+      '/api/v1/me',
+      timeout: const Duration(seconds: 30),
+    );
     if (result is! Map<String, dynamic>) throw const InvalidResponseException();
     return result;
   }

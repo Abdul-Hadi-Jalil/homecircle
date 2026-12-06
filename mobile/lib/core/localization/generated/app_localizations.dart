@@ -1138,6 +1138,24 @@ abstract class AppLocalizations {
   /// **'Household access could not be verified. Reconnect and try again.'**
   String get householdError;
 
+  /// No description provided for @connectionProblemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach HomeCircle'**
+  String get connectionProblemTitle;
+
+  /// No description provided for @connectionProblemBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your households. Check your connection and try again. The server can take a minute to wake up.'**
+  String get connectionProblemBody;
+
+  /// No description provided for @wakingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking up your household...'**
+  String get wakingUp;
+
   /// No description provided for @home.
   ///
   /// In en, this message translates to:

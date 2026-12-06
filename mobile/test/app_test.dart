@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:homecircle/app.dart';
 import 'package:homecircle/core/config/app_config.dart';
 import 'package:homecircle/core/router/route_guard.dart';
@@ -124,6 +125,33 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await fixture.auth.events.close();
   });
+
+  testWidgets(
+    'a failed membership load shows a connection problem and Retry recovers',
+    (tester) async {
+      var fail = true;
+      final fixture = await createTestRuntime(
+        identity: const AuthIdentity(id: 'user-a'),
+        respond: (request) async {
+          if (fail && request.url.path == '/api/v1/households') {
+            throw http.ClientException('offline');
+          }
+          return householdResponse(request, [membership('a')]);
+        },
+      );
+      await tester.pumpWidget(HomeCircleApp(runtime: fixture.runtime));
+      await tester.pumpAndSettle();
+      expect(find.text("Can't reach HomeCircle"), findsOneWidget);
+      expect(find.text('Create Household'), findsNothing);
+      fail = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('Home a'), findsOneWidget);
+      expect(find.byType(AppBottomNav), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await fixture.auth.events.close();
+    },
+  );
 
   testWidgets('validated household opens the five-tab application shell', (
     tester,

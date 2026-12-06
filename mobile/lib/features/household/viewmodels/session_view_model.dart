@@ -29,6 +29,7 @@ class SessionViewModel extends ChangeNotifier {
     required this.realtime,
     this.loadProfile,
     this.minSplash = Duration.zero,
+    this.retryDelays = const [],
   });
   final AuthRepository auth;
   final HouseholdRepository repository;
@@ -37,6 +38,11 @@ class SessionViewModel extends ChangeNotifier {
   final Future<Map<String, dynamic>> Function()? loadProfile;
   /// Minimum time the animated splash stays visible on launch.
   final Duration minSplash;
+  /// Waits before each retry of a transient (network/5xx) failure while the
+  /// session loads; empty disables retrying.
+  final List<Duration> retryDelays;
+  /// True while a first attempt failed and the server is probably waking up.
+  bool waking = false;
   late bool splashDone = minSplash == Duration.zero;
   Timer? _splashTimer;
   Map<String, dynamic>? profile;
@@ -154,10 +160,13 @@ class SessionViewModel extends ChangeNotifier {
         passwordRecovery = false;
         return;
       }
-      final loadedProfile = await loadProfile?.call();
+      final profileLoader = loadProfile;
+      final loadedProfile = profileLoader == null
+          ? null
+          : await _retrying(profileLoader, generation);
       if (!_current(generation)) return;
       profile = loadedProfile;
-      final memberships = await repository.memberships();
+      final memberships = await _retrying(repository.memberships, generation);
       if (!_current(generation)) return;
       households = List.unmodifiable(memberships);
       await store.retainHouseholds(
@@ -180,7 +189,33 @@ class SessionViewModel extends ChangeNotifier {
       if (_current(generation)) {
         restoring = false;
         switching = false;
+        waking = false;
         _notify();
+      }
+    }
+  }
+
+  /// Runs [operation], retrying transient failures (timeouts, no connection,
+  /// 5xx) after [retryDelays]. A sleeping free-tier server typically fails the
+  /// first request while it wakes up. Auth and validation errors never retry.
+  Future<T> _retrying<T>(
+    Future<T> Function() operation,
+    int generation,
+  ) async {
+    for (var attempt = 0;; attempt++) {
+      try {
+        return await operation();
+      } on AppException catch (error) {
+        final transient = error.code == 'network' || error.code == 'server';
+        if (!transient ||
+            attempt >= retryDelays.length ||
+            !_current(generation)) {
+          rethrow;
+        }
+        waking = true;
+        _notify();
+        await Future<void>.delayed(retryDelays[attempt]);
+        if (!_current(generation)) rethrow;
       }
     }
   }
@@ -201,7 +236,7 @@ class SessionViewModel extends ChangeNotifier {
     _notify();
     try {
       await realtime.switchTo(null);
-      final memberships = await repository.memberships();
+      final memberships = await _retrying(repository.memberships, generation);
       if (!_current(generation)) return;
       households = List.unmodifiable(memberships);
       await store.retainHouseholds(
